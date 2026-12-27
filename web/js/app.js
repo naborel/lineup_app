@@ -1,6 +1,6 @@
 // Lineup (first called Liftboard): plan a lifting split on a body that turns red where you train, then track what you lift.
 // This file is the shell: pages, the top bar, the status menu (backup, units) and the exercise sheet.
-import { h, icon, seg, today, download } from './util.js';
+import { h, icon, seg, today, download, fmtDate } from './util.js';
 import { menu, toast } from './ui.js';
 import * as cat from './catalog.js';
 import * as body from './body.js';
@@ -14,6 +14,7 @@ import * as science from './views/science.js';
 import { showExercise, editCustom } from './views/exerciseSheet.js';
 import { loadSample } from './sample.js';
 import { openImport } from './share.js';
+import { setup as setupInstall, standalone } from './install.js';
 
 const PAGES = [
   { id: 'split', label: 'Split', view: split },
@@ -102,10 +103,15 @@ function statusMenu(anchor) {
   const u = store.unit();
   const built = builtLine();
   menu(anchor, [
-    { head: 'Your data lives in this browser' },
+    { head: standalone ? 'Your data lives on this device' : 'Your data lives in this browser' },
     { label: 'Save a backup file', icon: 'download', hint: '.json', onClick: () => download(`lineup-${today()}.json`, store.exportText()) },
     { label: 'Load a backup file…', icon: 'upload', onClick: () => fileInput.click() },
     BROWSER_NOTE ? { node: h('div', { class: 'menu-note' }, BROWSER_NOTE) } : null,
+    // for two weeks after an update: put back the data as the version before left it, if the update ever went wrong
+    (prev => prev ? { label: `Restore from before the ${fmtDate(prev.at)} update`, icon: 'undo', onClick: () => {
+      const undo = store.restoreBeforeUpdate();
+      toast(`Data put back as it was before the ${fmtDate(prev.at)} update.`, { label: 'Undo', fn: undo }, 10000);
+    } } : null)(store.beforeUpdate()),
     'sep',
     { label: 'Weights in lb', selected: u === 'lb', onClick: () => store.setPref('unit', 'lb', false) },
     { label: 'Weights in kg', selected: u === 'kg', onClick: () => store.setPref('unit', 'kg', false) },
@@ -120,9 +126,12 @@ function statusMenu(anchor) {
 function wireStatus() {
   const el = document.getElementById('save-status');
   const text = el.querySelector('span');
+  // "Saved in this browser" on a computer, "Saved on this device" in the installed app; just "Saved" on a phone screen
+  const where = h('span', { class: 'long' }, standalone ? ' on this device' : ' in this browser');
   const set = st => {
     el.dataset.s = st;
-    text.textContent = st === 'saving' ? 'Saving…' : st === 'error' ? 'Not saved: browser storage is blocked' : st === 'older' ? 'Not saved: older copy' : 'Saved in this browser';
+    if (st === 'saved') text.replaceChildren('Saved', where);
+    else text.textContent = st === 'saving' ? 'Saving…' : st === 'error' ? 'Not saved: browser storage is blocked' : 'Not saved: older copy';
   };
   store.onStatus(st => { set(st); renderNotices(); });
   set(store.saveState());
@@ -132,6 +141,7 @@ function wireStatus() {
 }
 
 async function start() {
+  setupInstall();
   try {
     await Promise.all([cat.load(), body.load()]);
     cat.index();

@@ -5,8 +5,9 @@ Sibling to Draftboard: same dark glass, same tiles-into-rows way of working, exe
 The name comes from surfing: the lineup is where you wait for the next set. Here it's your lineup of exercises.
 (It was called Liftboard at first; saved data and share codes from then still work.)
 
-The app is one file, **`Lineup.html`**. Open it in Chrome on your computer or copy it to your phone.
-It needs no server and no account; everything you enter is saved in the browser you open it in.
+On a computer the app is one file, **`Lineup.html`**: open it in Chrome. On a phone it's a Home Screen app,
+installed from **https://naborel.github.io/lineup_app/** (see *On your phone*).
+It needs no server and no account; everything you enter is saved on the device you enter it on.
 
 ## Run it
 
@@ -22,6 +23,34 @@ You only need to run it after changing the code or the catalog; otherwise just o
 | `python app.py --no-open` | build only |
 | `python app.py --catalog` | rebuild `data/exercises.json` first (after editing `tools/build_catalog.py`) |
 | `python app.py --serve` | serve the unbuilt app at `http://127.0.0.1:8770/web/` while editing code. That address keeps its own saved data, separate from `Lineup.html`. |
+| `python app.py --site` | also build `site/`, the hosted copy a phone installs (GitHub Actions does this on every push) |
+
+## On your phone
+
+Lineup installs on an iPhone as a Home Screen app: its own icon, full screen with no browser bar, works with no signal, and updates itself.
+
+1. Open **https://naborel.github.io/lineup_app/** in Safari.
+2. Tap Share → **Add to Home Screen** (leave *Open as Web App* on) → **Add**.
+3. Open Lineup from the new icon from then on.
+
+- **Your data lives on the phone**, in the app's own storage: separate from Safari, and from `Lineup.html` on a computer. Nothing is sent anywhere.
+- **Deleting the icon deletes the app's data.** Before you do (or now and then), status → **Save a backup file**, which opens the share sheet: *Save to Files*, AirDrop, Mail. **Load a backup file** reads one back.
+- **No signal at the gym is fine.** The app keeps a copy of itself on the phone, and exercise photos you've seen once.
+- **Updates arrive by themselves.** Every change pushed to GitHub that passes the checks is published; the app downloads it in the background and switches to it the next time you leave the app. Your sets are saved as you type them, so nothing is lost at the switch.
+- **If an update ever went wrong with your data**, for two weeks the status menu offers *Restore from before the … update* (with Undo). The app keeps a copy of your data as the previous version left it.
+- **A split planned on the computer**: Split → Share → copy the code, send it to yourself, and paste it into Import in the app. (A share *link* opens in Safari, which keeps its own data, not the app's.)
+- The app asks iOS to keep its storage even when the phone runs low on space. Home Screen apps aren't subject to Safari's rule that clears a site's data after 7 days without a visit.
+
+### How the hosted copy is made and kept safe
+
+- `python app.py --site` builds `site/`: `Lineup.html` plus the iPhone install tags, `manifest.webmanifest`, icons (`web/icons`, drawn by `tools/make_icons.mjs`) and the service worker (`web/sw.js`).
+- **`.github/workflows/publish.yml`**: on every push to `main`, GitHub builds the app, runs every check (`tools/run_checks.mjs`, a failed file gets one more try) and publishes `site/` to GitHub Pages **only if they all pass**. The workflow's actions are pinned to exact commits.
+- **One-time setup** (done once, in the repo): Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+- **Content-Security-Policy** on the hosted page: it runs only its own two scripts (by hash) and the modules they build, shows images only from the exercise database, and can't connect anywhere, load frames or submit forms. Injected code couldn't run, and couldn't send your data out if it did. No referrer is sent, and search engines are asked to stay away.
+- **No server, no accounts, no database**: there's nothing to break into that holds your data. The app's only network traffic is GitHub Pages (the app itself) and GitHub's raw file host (exercise photos).
+- **What does need protecting is the GitHub account**: whoever can push to this repo decides what code runs on the phone. Keep two-factor sign-in on, and give apps (Claude included) access to this repository only.
+- Everything on `naborel.github.io` is one site to a browser: another app published there could read Lineup's data. Fine for your own apps; a custom domain would separate it.
+- `Lineup.html` opened as a file is unaffected: no manifest, no service worker, no policy.
 
 ## Pages
 
@@ -126,7 +155,7 @@ What the app assumes, where each assumption comes from, how far to trust it, and
 
 ## Your data
 
-- Saved in the browser's local storage, per browser. `Lineup.html` opened in Chrome on your computer and on your phone are two separate stores.
+- Saved in the browser's local storage, per browser. `Lineup.html` in Chrome on your computer and the Home Screen app on your phone are two separate stores.
 - **Status pill (top right) → Save a backup file** writes everything to one `.json`; **Load a backup file** reads it back. That's how you move data between devices and how you keep a copy.
 - Clearing the browser's site data clears it ("cookies and other site data" in browser settings, a private window, or a setting that clears data on close).
 - It isn't a cookie and never leaves the computer: the only thing the app fetches from the internet is exercise photos.
@@ -166,7 +195,15 @@ data/exercises.json     the catalog (built)
 data/body.json          the model's shapes, by muscle zone (built)
 tools/build_catalog.py  the hand-made exercise → muscle mapping; edit this to add lifts
 tools/build_body.mjs    one-off: cuts the source body map into Lineup's zones (needs node, playwright, paper)
-tools/check*.mjs        end-to-end checks of the built file (need node + playwright)
+web/js/install.js       the installed app: service worker, quiet updates, keeping storage
+web/sw.js               the service worker (offline copy, photos); app.py fills in the version
+web/manifest.webmanifest, web/icons/   the Home Screen app's name and icons
+site/                   the hosted copy (built by app.py --site; not in git)
+.github/workflows/publish.yml   check, then publish site/ to GitHub Pages
+package.json            the browser checks' one tool (playwright), pinned
+tools/check*.mjs        end-to-end checks of the built file and the hosted copy (need node + playwright)
+tools/run_checks.mjs    runs them all, one retry per file
+tools/make_icons.mjs    draws the app icons
 ```
 
 ## Where the content comes from
@@ -182,4 +219,5 @@ See `THIRD_PARTY.md`.
 - The model is a flat front/back map, not 3D.
 - Quads and hamstrings are one zone each (no rectus femoris or knee-flexion/hip-extension split); calves don't separate gastrocnemius from soleus.
 - No planned rep ranges, only planned sets.
-- Phone and computer don't sync; moving data is a backup file.
+- Phone and computer don't sync; moving data is a backup file (or a share code for a split).
+- Not in the App Store: the phone app is a Home Screen web app. A native app (App Store or TestFlight) would wrap the same code, and needs the Apple Developer Program.

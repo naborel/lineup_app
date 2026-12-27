@@ -28,6 +28,14 @@ Helpers count half (the best fit in the research) and every muscle keeps at leas
 
 The Table page started as an experiment. Decide whether it keeps its place in the page tabs, or is reached only from an exercise's History ("Edit in the table").
 
-## Phone layout
+## Phone: a bottom tab bar?
 
-At phone width the status pill is cut to "Saved in this br…" and the page tabs run off the edge ("Scienc…"). Decide on a phone header (shorter status, an icon, fewer tabs, or a menu). Matters most if Lineup goes to the App Store.
+Settled for now (Dec 2026): on a phone all six page tabs fit in the top bar, and the status reads just "Saved". Open: whether the installed app should move the page tabs to a bottom bar like a native app (easier to reach one-handed at the gym), and whether all six pages belong on the phone.
+
+## Sync between phone and computer
+
+The phone app and `Lineup.html` on a computer keep separate data; moving it is a backup file (or a share code for a split). Real sync needs somewhere to keep the data: an account and a database (a security surface to get right), or a native app with iCloud (Apple Developer Program). Decide if and when it's worth it.
+
+## Native app (App Store or TestFlight)
+
+The phone app is a Home Screen web app. A native app would wrap the same code (Capacitor), built in the cloud since there's no Mac. It needs the Apple Developer Program ($99/year); TestFlight builds last 90 days. It would add iCloud backup or sync, and a listing if Lineup ever goes public.

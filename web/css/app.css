@@ -68,7 +68,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-html { background: var(--bg); }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
 body {
   min-height: 100vh;
   background: var(--bg);
@@ -1081,7 +1082,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 @media (max-width: 640px) {
   .pop.picker-pop, .pop.item-pop { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto !important; max-height: 76vh; transform-origin: bottom center; }
   .brand span { display: none; }
-  .status span { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  .status .long { display: none; }   /* just "Saved" on a phone screen */
   .trains { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .trains-list { justify-self: stretch; }
   .daypick button { width: 32px; height: 32px; }
@@ -1123,3 +1124,26 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .opt-under .chip b { margin-left: 6px; color: var(--ink-1); font-weight: 560; }
 .vol-view-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 2px 0 10px; }
 .vol-view-row .sub { font-size: 11.5px; color: var(--ink-3); flex: 1; min-width: 200px; }
+
+/* ---------- the installed app on a phone ----------
+   The notch, the clock and the home bar: env(safe-area-inset-*) is zero everywhere else, so these change nothing
+   on a computer. The page runs under a see-through status bar (black-translucent), so a strip of the page colour
+   sits behind the clock and content scrolling up doesn't run into it. */
+.shell { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.topbar { top: calc(14px + env(safe-area-inset-top)); }
+.sheet { top: calc(14px + env(safe-area-inset-top)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+.toast { bottom: calc(26px + env(safe-area-inset-bottom)); }
+body::after { content: ''; position: fixed; z-index: 70; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); pointer-events: none;
+  background: rgba(7, 8, 12, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+@media (max-width: 900px) {
+  .shell { padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .topbar { top: calc(8px + env(safe-area-inset-top)); }
+  .sheet { top: calc(8px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+}
+@media (max-width: 640px) {
+  .pop.picker-pop, .pop.item-pop { bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+/* all six page tabs on one line on a phone */
+@media (max-width: 440px) {
+  #nav .seg button { padding-left: 7px; padding-right: 7px; font-size: 12.5px; }
+}

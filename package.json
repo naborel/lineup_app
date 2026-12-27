@@ -1,0 +1,12 @@
+{
+  "name": "lineup",
+  "private": true,
+  "description": "Lineup: plan a lifting split and track your progress. The app needs nothing installed; this is only for the browser checks in tools/.",
+  "scripts": {
+    "build": "python3 app.py --no-open --site",
+    "check": "node tools/run_checks.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

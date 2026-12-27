@@ -65,7 +65,7 @@ const build = await old.evaluate(() => window.LB_BUILD);
 ok('each build of the file carries when it was built, and saved data remembers it', build > 1.7e12 && st.build === build);
 const newerData = base({ build: build + 86400000, cues: { [L]: 'Saved by the newer copy' } });
 const olderCopy = await person('olderCopy', { seed: newerData });
-ok('data saved by a newer copy: this one says it’s older and won’t save', /This is an older copy of Lineup/.test(await txt(notice(olderCopy))) && await txt(pill(olderCopy).locator('span')) === 'Not saved: older copy', await txt(pill(olderCopy)));
+ok('data saved by a newer copy: this one says it’s older and won’t save', /This is an older copy of Lineup/.test(await txt(notice(olderCopy))) && await txt(pill(olderCopy).locator(':scope > span')) === 'Not saved: older copy', await txt(pill(olderCopy)));
 // the colour where the dot's fade ends (a page the test browser isn't drawing doesn't run its fades)
 const dots = [await pill(olderCopy).locator('.dot').evaluate(el => { el.getAnimations().forEach(a => a.finish()); return getComputedStyle(el).backgroundColor; }), 'rgb(242, 182, 94)'];
 ok('… with an amber dot, like any other “not saved”', dots[0] === dots[1], dots[0]);
@@ -74,11 +74,11 @@ const before = JSON.stringify(await stored(olderCopy));
 await olderCopy.locator('.lane[data-day="1"] .lane-add').click(); await settle(olderCopy, 300);
 await olderCopy.fill('.picker input[type=search]', 'barbell curl'); await settle(olderCopy, 300);
 await olderCopy.click('.picker .res'); await settle(olderCopy, 500); await olderCopy.keyboard.press('Escape'); await settle(olderCopy, 700);
-ok('a change here leaves the newer data as it was', JSON.stringify(await stored(olderCopy)) === before && await txt(pill(olderCopy).locator('span')) === 'Not saved: older copy');
+ok('a change here leaves the newer data as it was', JSON.stringify(await stored(olderCopy)) === before && await txt(pill(olderCopy).locator(':scope > span')) === 'Not saved: older copy');
 await notice(olderCopy).locator('button', { hasText: 'Use this copy anyway' }).click(); await settle(olderCopy, 700);
 const after = await stored(olderCopy);
 ok('“Use this copy anyway” saves from then on, keeping what the newer copy saved', after.build === build && after.days[1].items.length === 1 && after.cues[L] === 'Saved by the newer copy'
-  && await notice(olderCopy).count() === 0 && await txt(pill(olderCopy).locator('span')) === 'Saved in this browser');
+  && await notice(olderCopy).count() === 0 && await txt(pill(olderCopy).locator(':scope > span')) === 'Saved in this browser');
 ok('data from this build or an earlier one: no note', await notice(await person('same', { seed: base({ build }) })).count() === 0 && await notice(await person('earlier', { seed: base({ build: build - 1e9 }) })).count() === 0);
 
 // ---------- two tabs open at once ----------

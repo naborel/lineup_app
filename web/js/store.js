@@ -1,7 +1,7 @@
 // Your data: your saved splits (one of them loaded), your favorites, custom exercises, the training log and notes.
 // Everything is saved in this browser (localStorage). Export a backup from the status menu to move it
 // between your computer and your phone.
-import { uid, debounce, today, normalize } from './util.js';
+import { uid, debounce, today, addDays, normalize } from './util.js';
 import { setCustom, index, ex, all, muscle, EQ, KIND, autoSingle } from './catalog.js';
 
 // the app's first name was Liftboard; the key stays so saved data carries over
@@ -142,6 +142,11 @@ export function init() {
   try { raw = localStorage.getItem(KEY); saved = JSON.parse(raw || 'null'); } catch (e) { storageOk = false; }
   older = !!(BUILD && saved && +saved.build > BUILD);
   lastRaw = raw;
+  // the first time a newer version opens, keep a copy of the data as the last version left it: if an update ever
+  // went wrong with your data, the status menu can put it back (it's replaced at the next update)
+  if (BUILD && saved && +saved.build && +saved.build < BUILD) {
+    try { localStorage.setItem(PREV_KEY, JSON.stringify({ at: today(), from: +saved.build, to: BUILD, raw })); } catch (e) { /* no room: skip it */ }
+  }
   adopt(normalise(saved));
   window.addEventListener('pagehide', flushAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); else catchUp(); });
@@ -155,6 +160,20 @@ export const canSave = () => storageOk;
 /** 'saved' | 'error' (storage blocked) | 'older' (an older copy, not saving over newer data) */
 export const saveState = () => (!storageOk ? 'error' : blocked() ? 'older' : 'saved');
 export const build = () => BUILD;
+/** The copy kept from before the last update: {at: 'YYYY-MM-DD', from, to} or null (shown for 14 days after it). */
+const PREV_KEY = 'liftboard-before-update';
+export function beforeUpdate() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREV_KEY) || 'null');
+    if (!p || !p.raw || p.to !== BUILD || p.at < addDays(today(), -14)) return null;
+    return { at: p.at, from: p.from, to: p.to };
+  } catch (e) { return null; }
+}
+/** Put back the data from before the last update (anything logged since is replaced; Undo brings it back). */
+export function restoreBeforeUpdate() {
+  const p = JSON.parse(localStorage.getItem(PREV_KEY));
+  return undoable(() => adopt(normalise(JSON.parse(p.raw))));
+}
 export const isOlderCopy = () => blocked();
 /** Let an older copy save anyway (you meant to go back to it). */
 export function useThisCopy() { saveAnyway = true; persist.flush(); setStatus('saved'); }

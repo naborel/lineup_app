@@ -76,6 +76,7 @@ export const ICONS = {
   down: S('<path d="M8 3.5v9M4.2 8.8 8 12.6l3.8-3.8"/>'),
   flat: S('<path d="M3.5 8h9"/>'),
   download: S('<path d="M8 2.8v7.4M4.9 7.3 8 10.4l3.1-3.1M3 13.2h10"/>'),
+  undo: S('<path d="M5.6 3.6 3 6.2l2.6 2.6"/><path d="M3.2 6.2h6.3a3.4 3.4 0 0 1 0 6.8H6.6"/>'),
   upload: S('<path d="M8 10.4V3M4.9 6.1 8 3l3.1 3.1M3 13.2h10"/>'),
   archive: S('<rect x="2.5" y="3" width="11" height="3.2" rx="1"/><path d="M3.5 6.2v6.3h9V6.2M6.5 9h3"/>'),
   table: S('<rect x="2.5" y="3" width="11" height="10" rx="1.6"/><path d="M2.5 6.6h11M2.5 9.8h11M6.4 6.6V13"/>'),
@@ -179,6 +180,13 @@ export const isNarrow = () => matchMedia('(max-width: 900px)').matches;
 
 /** Offer a file to save. */
 export function download(filename, text, type = 'application/json') {
+  // in the installed app on a phone a download has nowhere to go: hand the file to the share sheet instead
+  // (Save to Files, AirDrop, Mail…). Has to start straight from the tap, so nothing waits before it
+  const installed = typeof matchMedia === 'function' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
+  if (installed && navigator.canShare) {
+    const file = new File([text], filename, { type });
+    if (navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: filename }).catch(() => {}); return; }
+  }
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = h('a', { href: url, download: filename });
   document.body.append(a); a.click(); a.remove();
